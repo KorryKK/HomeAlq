@@ -35,7 +35,7 @@ public class CalculoDiasTest {
     @CsvSource({
             "2026, 9,  19, 2026, 10, 19, 30",
             "2026, 6,  10, 2026, 9,  10, 92",
-            "2026, 7,  19, 2026, 8,  19, 31,",
+            "2026, 7,  19, 2026, 8,  19, 31",
             "2026, 10, 19, 2026, 11, 19, 31",
             "2026, 12, 19, 2027, 1,  19, 31",
             "2027, 2,  19, 2027, 3,  19, 28",
@@ -161,7 +161,7 @@ public class CalculoDiasTest {
         );
 
         assertEquals(
-                "La fecha fin debe de ser posterior a la fecha de inicio.",
+                "La fecha fin debe ser posterior a la fecha de inicio.",
                 excepcion.getMessage()
         );
     }
@@ -178,7 +178,7 @@ public class CalculoDiasTest {
         );
 
         assertEquals(
-                "La fecha fin debe de ser posterior a la fecha de inicio.",
+                "La fecha fin debe ser posterior a la fecha de inicio.",
                 e.getMessage()
         );
     }
@@ -202,18 +202,24 @@ public class CalculoDiasTest {
             """)
     @CsvSource(
             value = {
-                    "1, 9, 2026, null, null, null, 30"
+                    "1,  9, 2026, null, null, null, 30",
+                    "19, 9, 2026, null, null, null, 30",
+                    "20, 9, 2026, null, null, null, 30",
+                    "21, 9, 2026, null, null, null, 29",
+                    "30, 9, 2026, null, null, null, 20",
+                    "1,  9, 2026,   18,   10, 2026, 30",
+                    "1,  9, 2026,    4,   10, 2026, 16",
+                    "1,  9, 2026,   19,    9, 2026,  1",
+                    "19,10, 2026, null, null, null,  1",
+                    "10, 9, 2026,   10,   11, 2026, 30",
+                    "1,  9, 2026,   10,    9, 2026,  0",
+                    "1, 11, 2026,   10,   11, 2026,  0"
             },
             nullValues = "null"
     )
     void testContrato(
-            int diaEntrada,
-            int mesEntrada,
-            int anioEntrada,
-            Integer diaSalida,
-            Integer mesSalida,
-            Integer anioSalida,
-            int esperado
+            int diaEntrada, int mesEntrada, int anioEntrada,
+            Integer diaSalida, Integer mesSalida, Integer anioSalida, int esperado
     ) {
         LocalDate entrada = LocalDate.of(
                 anioEntrada, mesEntrada, diaEntrada
@@ -406,4 +412,167 @@ public class CalculoDiasTest {
         );
     }
 
+    @Test
+    @DisplayName("Factura 19 → 20 sept (1 día), contrato desde 1 sept que sigue")
+    void diasDeContrato_Factura19Sept_20Sept_contratoSigue_devuelve1() {
+        assertEquals(
+                1,
+                CalculoDias.diasDeContratoEnFactura(
+                        fecha(1,9),
+                        null,
+                        fecha(19, 9),
+                        fecha(20, 9)
+                )
+        );
+    }
+
+    @Test
+    @DisplayName("Factura 19 → 20 sept, contrato que entra el 20 sept")
+    void diasDeContrato_Factura19Sept_20Sept_contrato20Sept_devuelve1() {
+        assertEquals(
+                1,
+                CalculoDias.diasDeContratoEnFactura(
+                        fecha(20,9),
+                        null,
+                        fecha(19, 9),
+                        fecha(20, 9)
+                )
+        );
+    }
+
+    @Test
+    @DisplayName("Contrato igual a la factura")
+    void diasDeContrato_facturaContratoIgual_devuelve30() {
+        assertEquals(
+                30,
+                CalculoDias.diasDeContratoEnFactura(
+                        fecha(20,9),
+                        fecha(20,10),
+                        fecha(20,9),
+                        fecha(20,10)
+                )
+        );
+    }
+
+    // ===========================
+    // TEST QUE LANZAN EXCEPCIÓN
+    // ===========================
+
+    @Test
+    @DisplayName("Salida anterior a la entrada lanza IllegalArgumentException")
+    void diasDeContrato_salidaAnteriorAEntrada_lanzaExcepcion() {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> CalculoDias.diasDeContratoEnFactura(
+                        fecha(20,10),
+                        fecha(20,9),
+                        fecha(20,9),
+                        fecha(20,10)
+                )
+        );
+
+        assertEquals(
+                "La fecha de salida no puede ser posterior a la fecha de inicio.",
+                exception.getMessage()
+        );
+    }
+
+    @Test
+    @DisplayName("Una factura invertida (19 oct - 19 sept)")
+    void diasDeContrato_facturaInvertida_lanzaExcepcion() {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> CalculoDias.diasDeContratoEnFactura(
+                        fecha(9, 9),
+                        fecha(9, 12),
+                        fecha(19, 10),
+                        fecha(19, 9)
+                )
+        );
+
+        assertEquals(
+                "La fecha del fin de la factura no puede ser anterior a la fecha de inicio.",
+                exception.getMessage()
+        );
+    }
+
+    @Test
+    @DisplayName("Una factura con las fechas iguales")
+    void diasDeContrato_facturaFechasIguales_lanzaExcepcion() {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> CalculoDias.diasDeContratoEnFactura(
+                        fecha(9, 9),
+                        fecha(9, 12),
+                        fecha(19, 9),
+                        fecha(19, 9)
+                )
+        );
+
+        assertEquals(
+                "Las fechas de inicio y fin de la factura son iguales.",
+                exception.getMessage()
+        );
+    }
+
+    // ===========================
+    // NullPointerExceptions
+    // ===========================
+
+    @Test
+    @DisplayName("Entrada null -> NullPointerException")
+    void diasDeContrato_entradaNull_nullPointException() {
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> CalculoDias.diasDeContratoEnFactura(
+                        null,
+                        fecha(20,10),
+                        fecha(20,9),
+                        fecha(20,10)
+                )
+        );
+
+        assertEquals(
+                "Fecha entrada inválida.",
+                exception.getMessage()
+        );
+    }
+
+    @Test
+    @DisplayName("InicioFactura null -> NullPointerException")
+    void diasDeContrato_inicioFacturaNull_nullPointException() {
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> CalculoDias.diasDeContratoEnFactura(
+                        fecha(20,9),
+                        fecha(20,10),
+                        null,
+                        fecha(20,10)
+                )
+        );
+
+        assertEquals(
+                "Fecha inicio factura inválida.",
+                exception.getMessage()
+        );
+    }
+
+    @Test
+    @DisplayName("FinFactura null -> NullPointerException")
+    void diasDeContrato_finFacturaNull_nullPointException() {
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> CalculoDias.diasDeContratoEnFactura(
+                        fecha(20,9),
+                        fecha(20,10),
+                        fecha(20,10),
+                        null
+                )
+        );
+
+        assertEquals(
+                "Fecha fin factura inválida.",
+                exception.getMessage()
+        );
+    }
 }

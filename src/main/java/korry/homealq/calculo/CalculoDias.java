@@ -2,18 +2,22 @@ package korry.homealq.calculo;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Objects;
 
-public class CalculoDias {
+public final class CalculoDias {
 
     public static int diasDeFactura(
             LocalDate fechaInicio,
             LocalDate fechaFin){
 
+        Objects.requireNonNull(fechaInicio, "Fecha inicio factura null.");
+        Objects.requireNonNull(fechaFin, "Fecha fin factura null.");
+
         long dias = ChronoUnit.DAYS.between(fechaInicio, fechaFin);
 
         if (dias <= 0) {
             throw new IllegalArgumentException(
-                    "La fecha fin debe de ser posterior a la fecha de inicio."
+                    "La fecha fin debe ser posterior a la fecha de inicio."
             );
         }
 
@@ -26,6 +30,28 @@ public class CalculoDias {
             LocalDate salida,
             LocalDate inicioFactura,
             LocalDate finFactura) {
+
+        Objects.requireNonNull(entrada, "Fecha entrada inválida.");
+        Objects.requireNonNull(inicioFactura, "Fecha inicio factura inválida.");
+        Objects.requireNonNull(finFactura, "Fecha fin factura inválida.");
+
+        if (salida != null && salida.isBefore(entrada)) {
+            throw new IllegalArgumentException(
+                    "La fecha de salida no puede ser posterior a la fecha de inicio."
+            );
+        }
+
+        if (finFactura.isBefore(inicioFactura)) {
+            throw new IllegalArgumentException(
+                    "La fecha del fin de la factura no puede ser anterior a la fecha de inicio."
+            );
+        }
+
+        if (inicioFactura.isEqual(finFactura)) {
+            throw new IllegalArgumentException(
+                    "Las fechas de inicio y fin de la factura son iguales."
+            );
+        }
 
         // Validamos y obtenemos los días de la factura
         int diasFactura = diasDeFactura(inicioFactura, finFactura);
@@ -50,14 +76,5 @@ public class CalculoDias {
         // Nunca puede superar los días de la factura
         return Math.toIntExact(Math.min(diasTramo, diasFactura));
 
-    }
-
-    static void prueba() {
-        LocalDate inicio = LocalDate.of(2026, 6,5);
-        LocalDate fin = LocalDate.of(2026, 9,5);
-
-        int dias = diasDeFactura(inicio, fin);
-
-        IO.println("Días de factura: " + dias);
     }
 }
